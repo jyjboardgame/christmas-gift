@@ -450,3 +450,45 @@ table.t th{background:var(--green)}
 @keyframes sflake{to{transform:translate(var(--sw),110vh)}}
 
 .allow .kid{filter:drop-shadow(0 8px 10px rgba(40,20,20,.22))}
+
+/* ── 결과 화면 개편 ── */
+.myres{position:relative;z-index:1;background:linear-gradient(180deg,#fff,#FFF7E8);border:3px solid var(--red);border-radius:20px;padding:14px;margin:12px 0;box-shadow:0 10px 26px rgba(215,38,61,.15)}
+.mr-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;border-bottom:2px dashed var(--line2);padding-bottom:8px;margin-bottom:10px}
+.mr-head span{font-weight:900;color:var(--green)}
+.mr-head b{font-family:var(--display);font-weight:400;font-size:2.6rem;line-height:1;color:var(--red)}
+.mr-pick{border-radius:14px;padding:10px;margin:8px 0;border:2px solid var(--line)}
+.mr-pick.solo{background:#EEF8F1;border-color:#9ACDAF}
+.mr-pick.shared{background:#FFF1F3;border-color:#F0A0AB}
+.mr-env{display:flex;gap:10px;align-items:center}
+.mr-env .ph{width:52px;height:52px;border-radius:12px;flex:0 0 52px;background-repeat:no-repeat;border:2px solid var(--lime)}
+.mr-name{font-weight:900;font-size:.95rem}
+.mr-tag{display:inline-block;background:var(--green);color:#fff;border-radius:7px;padding:1px 7px;font-size:.8rem;margin-right:2px}
+.mr-who{font-size:.86rem;margin-top:2px}
+.mr-got{font-family:var(--display);font-size:2rem;color:var(--green);white-space:nowrap}
+.mr-got small{font-size:1rem}
+.mr-calc{margin-top:6px;font-size:.92rem;font-weight:700;text-align:right}
+.mr-calc b{font-size:1.1rem;color:var(--red)}
+.burn{color:var(--muted);font-weight:600;font-size:.8rem}
+.mr-none{padding:14px;text-align:center;font-weight:800;color:var(--muted)}
+.mr-role{margin-top:10px;padding:10px 12px;border-radius:12px;font-weight:900;text-align:center}
+.mr-role.pay{background:#FFE3E7;color:#A8142B} .mr-role.get{background:#DDF3E5;color:#0F6A3A} .mr-role.ex{background:#FFF2CC;color:#8A5A00}
+.mr-sum{margin-top:10px;text-align:center;font-weight:700}
+.mr-sum b{font-size:1.15rem;color:var(--green)}
+.paycard .pay-flow{display:flex;align-items:stretch;gap:6px;margin-top:4px}
+.pay-box{flex:1;border-radius:14px;padding:10px 8px;text-align:center;display:flex;flex-direction:column;gap:2px;font-size:1.05rem}
+.pay-box span{font-size:.75rem;font-weight:800;opacity:.8}
+.pay-box em{font-style:normal;font-family:var(--display);font-size:1.3rem}
+.pay-box.giver{background:#FFE8EB;border:2px solid #F0A0AB;color:#A8142B}
+.pay-box.taker{background:#E3F5EA;border:2px solid #9ACDAF;color:#0F6A3A}
+.pay-arrow{align-self:center;font-size:1.3rem;text-align:center;line-height:1.1}
+.pay-none{text-align:center;font-weight:800;padding:10px}
+.rr{display:flex;flex-direction:column;gap:6px}
+.rr-row{display:flex;align-items:center;gap:10px;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.rr-row.me{border:2px solid var(--green);background:#EEF7F1}
+.rr-rank{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--lav);font-weight:900;flex:0 0 28px}
+.rr-rank.first{background:var(--lime)}
+.rr-name{font-weight:900}
+.rr-picks{font-size:.8rem;color:var(--muted);font-weight:700}
+.rr-amt{text-align:right;font-family:var(--display);font-size:1.4rem;color:var(--red);line-height:1.1;white-space:nowrap}
+.rr-amt small{display:block;font-family:inherit;font-size:.7rem;color:var(--muted);font-weight:700}
+.dt-person{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:6px 0}

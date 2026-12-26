@@ -376,6 +376,75 @@ function myBannerHTML(v, res) {
     <div class="detail">${line}${extra ? `<br><span class="small">${extra}</span>` : ''}${role ? `<br><b>${role}</b>` : ''}<br>누적 ${won(r.before)} → <b>${won(r.pre)}</b> (선물 반영 전)</div></div>`;
 }
 
+// ── 결과 화면(가독성 개편): ① 내 결과 크게 → ② 누가 누구에게 주나 → ③ 이번 라운드 순위 → ④ 전체 상세(버튼) ──
+const shareLine = (x) => x.pickers.length > 1
+  ? `${won(x.amount)} ÷ ${x.pickers.length}명 = <b>${won(x.each)}</b>${x.burned ? ` <span class="burn">(${x.burned}원 소멸)</span>` : ''}`
+  : `혼자 차지! <b>${won(x.each)}</b>`;
+function myResultHTML(v, res) {
+  const r = res.rows.find(x => x.playerId === v.meId);
+  if (!r) return '';
+  const byKey = Object.fromEntries(res.envelopes.map(x => [`${x.a}-${x.e}`, x]));
+  const picks = r.picks.map(([a, e], i) => {
+    const x = byKey[`${a}-${e}`]; const id = v.round.adults[a];
+    const others = x.pickers.filter(pid => pid !== v.meId);
+    return `<div class="mr-pick ${others.length ? 'shared' : 'solo'}">
+      <div class="mr-env"><div class="ph" style="${portrait(id)}"></div>
+        <div class="grow"><div class="mr-name"><span class="mr-tag">${envName(a, e)}</span> ${esc(S.byId[id].name)} · 선물 ${e + 1}</div>
+        <div class="mr-who">${others.length ? `😱 겹친 사람: <b>${others.map(pid => esc(nick(v, pid))).join(', ')}</b>` : '🎉 아무도 안 겹침'}</div></div>
+        <div class="mr-got">+${r.got[i]}<small>원</small></div></div>
+      <div class="mr-calc">${shareLine(x)}</div></div>`;
+  }).join('');
+  let role = '';
+  if (r.exempt) role = `<div class="mr-role ex">🥇 라운드 1등이지만 막내라서 선물 면제!</div>`;
+  else if (r.isFirst) role = `<div class="mr-role pay">🥇 라운드 1등! → 막내에게 <b>${won(v.round.money)}</b> 줘야 해요</div>`;
+  else if (r.isMaknae) role = `<div class="mr-role get">🍼 막내 당첨! → 곧 선물을 받아요</div>`;
+  return `<div class="myres">
+    <div class="mr-head"><span>내가 이번에 받은 선물</span><b>${won(r.receipt)}</b></div>
+    ${r.picks.length ? picks : `<div class="mr-none">${r.timedOut ? '⏰ 시간 안에 선물상자를 고르지 못했어요' : '고른 선물상자가 없어요'}</div>`}
+    ${r.timedOut && r.picks.length === 1 ? '<div class="small muted" style="margin-top:6px">⏰ 시간 종료 — 고른 1개만 인정됐어요</div>' : ''}
+    ${role}
+    <div class="mr-sum">누적 ${won(r.before)} + ${won(r.receipt)} = <b>${won(r.pre)}</b> <span class="small muted">(동생 선물 주고받기 전)</span></div></div>`;
+}
+function payHTML(v, res) {
+  const N = (ids) => ids.map(id => `<b>${esc(nick(v, id))}</b>`).join(', ');
+  const money = v.round.money;
+  let flow;
+  if (!res.payers.length) flow = `<div class="pay-none">${res.exempt.length ? `1등 ${N(res.exempt)}님이 바로 막내라서 이번엔 아무도 선물을 주지 않아요` : '이번엔 선물을 주는 사람이 없어요'}</div>`;
+  else flow = `<div class="pay-flow"><div class="pay-box giver"><span>🥇 1등 (주는 사람)</span>${N(res.payers)}<em>각자 −${won(money)}</em></div>
+      <div class="pay-arrow">🎁<br>➜</div>
+      <div class="pay-box taker"><span>🍼 막내 (받는 사람)</span>${N(res.maknae)}<em>${res.share ? `${res.maknae.length > 1 ? '각자 ' : ''}+${won(res.share)}` : '+0원'}</em></div></div>
+      ${res.allowanceBurned ? `<div class="small muted center">나눠 주고 남은 ${won(res.allowanceBurned)}은 소멸</div>` : ''}`;
+  return `<div class="card paycard"><h3>🎄 이번 라운드 동생 선물</h3>${flow}
+    <div class="small muted center" style="margin-top:6px">1등 = 이번에 가장 많이 받은 사람 · 막내 = 누적이 가장 적은 사람</div></div>`;
+}
+function roundRankHTML(v, res) {
+  const rows = [...res.rows].sort((a, b) => b.receipt - a.receipt || b.pre - a.pre);
+  let rank = 0, prev = null;
+  return `<div class="card"><h3>📊 이번 라운드 받은 선물 순위</h3><div class="rr">${rows.map((r, i) => {
+    if (r.receipt !== prev) { rank = i + 1; prev = r.receipt; }
+    const me = r.playerId === v.meId;
+    return `<div class="rr-row ${me ? 'me' : ''}"><div class="rr-rank ${rank === 1 ? 'first' : ''}">${rank}</div>
+      <div class="grow"><div class="rr-name namefont">${esc(nick(v, r.playerId))}${me ? ' (나)' : ''} ${r.isFirst ? '<span class="tag2 first">1등·줌</span>' : ''}${r.isMaknae ? '<span class="tag2 mak">막내·받음</span>' : ''}${r.exempt ? '<span class="tag2 ex">면제</span>' : ''}</div>
+      <div class="rr-picks">${r.picks.length ? r.picks.map((p, k) => `${envName(...p)} ${won(r.got[k])}`).join(' + ') : (r.timedOut ? '시간 초과' : '안 고름')}</div></div>
+      <div class="rr-amt">${won(r.receipt)}<small>누적 ${won(r.pre)}</small></div></div>`;
+  }).join('')}</div>
+  <button class="ghost block" data-act="detail" style="margin-top:10px">🔍 모든 선물상자 · 전원 상세 결과 보기</button></div>`;
+}
+function detailModalHTML(v, res) {
+  if (!S.showDetail) return '';
+  const rows = [...res.rows].sort((a, b) => b.receipt - a.receipt);
+  const byKey = Object.fromEntries(res.envelopes.map(x => [`${x.a}-${x.e}`, x]));
+  return `<div class="modal" data-act="closeDetail"><div class="sheet" data-stop="1">
+    <div class="spread"><h2>전체 상세 결과</h2><button class="sm ghost" data-act="closeDetail">닫기</button></div>
+    <h3 style="margin-top:6px">사람별</h3>
+    ${rows.map(r => `<div class="dt-person"><div class="spread"><b class="namefont">${esc(nick(v, r.playerId))}</b><b>${won(r.receipt)}</b></div>
+      ${r.picks.length ? r.picks.map(([a, e], k) => { const x = byKey[`${a}-${e}`];
+        return `<div class="small">· ${envName(a, e)} ${esc(S.byId[v.round.adults[a]].name)} 선물 ${e + 1}: ${x.pickers.length > 1 ? `${x.pickers.length}명(${x.pickers.map(p => esc(nick(v, p))).join(', ')}) → ${won(x.amount)}÷${x.pickers.length} = ${won(r.got[k])}` : `혼자 → ${won(r.got[k])}`}</div>`; }).join('')
+        : `<div class="small muted">${r.timedOut ? '시간 안에 못 고름' : '안 고름'}</div>`}
+      <div class="small muted">누적 ${won(r.before)} → ${won(r.pre)}</div></div>`).join('')}
+    <h3 style="margin-top:14px">선물상자별</h3>${envelopeResultHTML(v, res)}</div></div>`;
+}
+
 function gameHTML(v) {
   const isHost = v.hostId === v.meId;
   const online = v.options.mode === 'online';
@@ -444,8 +513,7 @@ function gameHTML(v) {
     }
     case 'RESULT': {
       const res = v.round.result;
-      body = myBannerHTML(v, res) + settlementHTML(v, res, v.round.money) + scoreTableHTML(v, res, false)
-        + `<h3 style="margin:16px 2px 0">선물상자 공개</h3>` + envelopeResultHTML(v, res);
+      body = myResultHTML(v, res) + payHTML(v, res) + roundRankHTML(v, res);
       bar = isHost ? `<button class="primary" data-act="startAllowance" ${S.busy ? 'disabled' : ''}>🎁 동생 선물 타임!</button>` : wait(`${hostName}(방장)님이 동생 선물 타임을 열면 다 같이 봅니다`);
       break;
     }
@@ -482,6 +550,8 @@ function gameHTML(v) {
       <div class="prebig"><b class="cdv">${timerText()}</b></div>
       <button class="ghost" data-act="closeReveal" data-k="${rkey}">닫고 선물상자 미리 보기</button></div>`;
   }
+  if (v.phase === 'RESULT' && v.round.result) popup += detailModalHTML(v, v.round.result);
+  else S.showDetail = false;
   if (S.viewCard) popup += `<div class="modal" data-act="closeCard"><div class="sheet" data-stop="1"><div class="spread"><h2>카드</h2><button class="sm ghost" data-act="closeCard">닫기</button></div>
     <img class="cardview" src="${S.viewCard}" alt=""></div></div>`;
   return `${v.phase === 'GAME_OVER' ? '' : topHTML(v)}${takeover}${body}${hostTools}
@@ -592,6 +662,8 @@ document.addEventListener('click', async (e) => {
     case 'viewCard': S.viewCard = adultImg(Number(b.dataset.id)); return render();
     case 'viewMoney': S.viewCard = moneyImg(Number(b.dataset.id)); return render();
     case 'closeCard': S.viewCard = null; return render();
+    case 'detail': S.showDetail = true; return render();
+    case 'closeDetail': S.showDetail = false; return render();
     case 'status': S.showStatus = true; return render();
     case 'closeStatus': S.showStatus = false; return render();
     case 'takeHost': return act('takeHost');
